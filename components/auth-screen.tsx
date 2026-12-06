@@ -1,0 +1,347 @@
+"use client";
+
+import { useState } from "react";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Mail,
+  MessageSquare,
+  User,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  extractApiError,
+  loginUser,
+  registerUser,
+  type AuthUser,
+} from "@/lib/api";
+
+interface AuthScreenProps {
+  onAuthenticated: (user: AuthUser) => void;
+}
+
+export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
+  const [mode, setMode] = useState<"login" | "register">("login");
+
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+
+  const [regName, setRegName] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [regPassword, setRegPassword] = useState("");
+  const [showRegPassword, setShowRegPassword] = useState(false);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const switchMode = (next: "login" | "register") => {
+    setMode(next);
+    setError(null);
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    try {
+      const { user } = await loginUser({
+        email: loginEmail,
+        password: loginPassword,
+      });
+      onAuthenticated(user);
+    } catch (err) {
+      setError(extractApiError(err, "Unable to sign in."));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    try {
+      const { user } = await registerUser({
+        name: regName,
+        email: regEmail,
+        password: regPassword,
+      });
+      onAuthenticated(user);
+    } catch (err) {
+      setError(extractApiError(err, "Unable to create account."));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <ScrollArea className="h-dvh w-full bg-muted/25">
+      <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-8">
+        <div className="w-full max-w-[400px] space-y-6">
+          <div className="flex items-center justify-center gap-2.5">
+            <div className="flex size-8 items-center justify-center rounded-lg border bg-background text-foreground shadow-2xs">
+              <MessageSquare className="size-4 text-emerald-600 dark:text-emerald-400" />
+            </div>
+            <span className="text-sm font-semibold tracking-tight">
+              WhatsApp Knowledge Bot
+            </span>
+          </div>
+
+          <Card className="border-border shadow-xs">
+            <CardHeader className="space-y-1 pb-4">
+              <CardTitle className="text-lg font-semibold tracking-tight">
+                {mode === "login" ? "Sign in" : "Create an account"}
+              </CardTitle>
+              <CardDescription className="text-xs">
+                {mode === "login"
+                  ? "Access your documents, WhatsApp link, and reply logs."
+                  : "Set up an isolated workspace for your WhatsApp assistant."}
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="space-y-4">
+              <Tabs
+                value={mode}
+                onValueChange={(val) =>
+                  switchMode(val === "register" ? "register" : "login")
+                }
+                className="space-y-4"
+              >
+                <TabsList className="grid h-9 w-full grid-cols-2">
+                  <TabsTrigger value="login" className="text-xs">
+                    Sign In
+                  </TabsTrigger>
+                  <TabsTrigger value="register" className="text-xs">
+                    Register
+                  </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="login" className="mt-0">
+                  <form onSubmit={handleLogin} className="space-y-3.5">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="login-email" className="text-xs">
+                        Email
+                      </Label>
+                      <div className="relative">
+                        <Mail className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
+                        <Input
+                          id="login-email"
+                          type="email"
+                          autoComplete="email"
+                          placeholder="name@company.com"
+                          className="h-9 pl-9 text-sm"
+                          value={loginEmail}
+                          onChange={(e) => setLoginEmail(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="login-password" className="text-xs">
+                        Password
+                      </Label>
+                      <div className="relative">
+                        <Lock className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
+                        <Input
+                          id="login-password"
+                          type={showLoginPassword ? "text" : "password"}
+                          autoComplete="current-password"
+                          placeholder="••••••••"
+                          className="h-9 pr-9 pl-9 text-sm"
+                          value={loginPassword}
+                          onChange={(e) => setLoginPassword(e.target.value)}
+                          required
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setShowLoginPassword((prev) => !prev)
+                          }
+                          className="absolute top-2 right-2 rounded p-1 text-muted-foreground hover:text-foreground"
+                          aria-label={
+                            showLoginPassword
+                              ? "Hide password"
+                              : "Show password"
+                          }
+                        >
+                          {showLoginPassword ? (
+                            <EyeOff className="size-3.5" />
+                          ) : (
+                            <Eye className="size-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <Button
+                      type="submit"
+                      disabled={submitting}
+                      className="h-9 w-full gap-1.5"
+                    >
+                      {submitting ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <>
+                          Continue
+                          <ArrowRight className="size-3.5" />
+                        </>
+                      )}
+                    </Button>
+                  </form>
+                </TabsContent>
+
+                <TabsContent value="register" className="mt-0">
+                  <form onSubmit={handleRegister} className="space-y-3.5">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="reg-name" className="text-xs">
+                        Name
+                      </Label>
+                      <div className="relative">
+                        <User className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
+                        <Input
+                          id="reg-name"
+                          type="text"
+                          autoComplete="name"
+                          placeholder="Alex Sharma"
+                          className="h-9 pl-9 text-sm"
+                          value={regName}
+                          onChange={(e) => setRegName(e.target.value)}
+                          required
+                          minLength={2}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="reg-email" className="text-xs">
+                        Email
+                      </Label>
+                      <div className="relative">
+                        <Mail className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
+                        <Input
+                          id="reg-email"
+                          type="email"
+                          autoComplete="email"
+                          placeholder="name@company.com"
+                          className="h-9 pl-9 text-sm"
+                          value={regEmail}
+                          onChange={(e) => setRegEmail(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="reg-password" className="text-xs">
+                          Password
+                        </Label>
+                        <span className="text-[11px] text-muted-foreground">
+                          6+ chars
+                        </span>
+                      </div>
+                      <div className="relative">
+                        <Lock className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
+                        <Input
+                          id="reg-password"
+                          type={showRegPassword ? "text" : "password"}
+                          autoComplete="new-password"
+                          placeholder="Create a password"
+                          className="h-9 pr-9 pl-9 text-sm"
+                          value={regPassword}
+                          onChange={(e) => setRegPassword(e.target.value)}
+                          required
+                          minLength={6}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowRegPassword((prev) => !prev)}
+                          className="absolute top-2 right-2 rounded p-1 text-muted-foreground hover:text-foreground"
+                          aria-label={
+                            showRegPassword ? "Hide password" : "Show password"
+                          }
+                        >
+                          {showRegPassword ? (
+                            <EyeOff className="size-3.5" />
+                          ) : (
+                            <Eye className="size-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <Button
+                      type="submit"
+                      disabled={submitting}
+                      className="h-9 w-full gap-1.5"
+                    >
+                      {submitting ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <>
+                          Create Account
+                          <ArrowRight className="size-3.5" />
+                        </>
+                      )}
+                    </Button>
+                  </form>
+                </TabsContent>
+              </Tabs>
+
+              {error && (
+                <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+                  {error}
+                </div>
+              )}
+
+              <Separator />
+
+              <p className="text-center text-xs text-muted-foreground">
+                {mode === "login" ? (
+                  <>
+                    New here?{" "}
+                    <button
+                      type="button"
+                      onClick={() => switchMode("register")}
+                      className="font-medium text-foreground underline underline-offset-4"
+                    >
+                      Create an account
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    Already have an account?{" "}
+                    <button
+                      type="button"
+                      onClick={() => switchMode("login")}
+                      className="font-medium text-foreground underline underline-offset-4"
+                    >
+                      Sign in
+                    </button>
+                  </>
+                )}
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </ScrollArea>
+  );
+}
