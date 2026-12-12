@@ -54,7 +54,7 @@ export function LandingNavbar() {
           </Button>
           <Button
             size="sm"
-            className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-600/90"
+            className="hidden gap-1.5 bg-emerald-600 text-white hover:bg-emerald-600/90 sm:inline-flex"
             nativeButton={false}
             render={<Link href="/dashboard" />}
           >

@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   Check,
   CreditCard,
   ExternalLink,
   Loader2,
   Lock,
+  RefreshCw,
   Sparkles,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -24,20 +26,47 @@ import {
   createPolarCheckout,
   createPolarPortalSession,
   extractApiError,
+  syncPolarBilling,
   type BillingStatus,
 } from "@/lib/api";
 
 interface BillingPanelProps {
   billing: BillingStatus | null;
   locked?: boolean;
+  onBillingUpdated?: (billing: BillingStatus) => void;
 }
 
-export function BillingPanel({ billing, locked = false }: BillingPanelProps) {
+export function BillingPanel({
+  billing,
+  locked = false,
+  onBillingUpdated,
+}: BillingPanelProps) {
   const [checkoutInterval, setCheckoutInterval] = useState<
     "month" | "year" | null
   >(null);
   const [portalLoading, setPortalLoading] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handleSyncBilling = async () => {
+    setSyncing(true);
+    setError(null);
+    try {
+      const updated = await syncPolarBilling();
+      onBillingUpdated?.(updated);
+      if (updated.isPaid) {
+        toast.success("Pro subscription synced from Polar!");
+      } else {
+        toast.info("Billing status checked with Polar.");
+      }
+    } catch (err) {
+      const msg = extractApiError(err, "Failed to sync billing status.");
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const handleCheckout = async (interval: "month" | "year") => {
     setCheckoutInterval(interval);
@@ -110,7 +139,7 @@ export function BillingPanel({ billing, locked = false }: BillingPanelProps) {
             </CardDescription>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge
               variant={isPaid ? "default" : isInTrial ? "secondary" : "destructive"}
               className={
@@ -123,6 +152,19 @@ export function BillingPanel({ billing, locked = false }: BillingPanelProps) {
                   ? `${billing?.trialDaysRemaining}d Trial Left`
                   : "Trial Expired"}
             </Badge>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void handleSyncBilling()}
+              disabled={syncing}
+              className="gap-1.5"
+            >
+              <RefreshCw
+                className={`size-3.5 ${syncing ? "animate-spin" : ""}`}
+              />
+              Sync Status
+            </Button>
 
             {billing?.canManagePortal && (
               <Button

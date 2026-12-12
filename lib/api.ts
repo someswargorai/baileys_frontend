@@ -268,6 +268,16 @@ export async function createPolarPortalSession(): Promise<{ url: string }> {
   return response.data;
 }
 
+export async function syncPolarBilling(
+  checkoutId?: string | null
+): Promise<BillingStatus> {
+  const response = await apiClient.post<{ billing: BillingStatus }>(
+    "/api/billing/sync",
+    checkoutId ? { checkoutId } : {}
+  );
+  return response.data.billing;
+}
+
 export async function fetchSuperAdminOverview(): Promise<SuperAdminOverview> {
   const response = await apiClient.get<SuperAdminOverview>(
     "/api/super-admin/overview"

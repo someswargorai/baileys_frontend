@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { toast } from "sonner";
 import {
   AlertCircle,
   BookOpen,
@@ -39,6 +40,7 @@ import {
   generateQrSvg,
   getAuthToken,
   logoutBaileysSession,
+  syncPolarBilling,
   type AuthUser,
   type BillingStatus,
   type BotSettings,
@@ -206,6 +208,28 @@ export default function Home() {
 
   useEffect(() => {
     if (!user) return;
+    const params = new URLSearchParams(window.location.search);
+    const checkoutStatus = params.get("checkout");
+    const checkoutId = params.get("checkout_id");
+    if (checkoutStatus === "success" || checkoutId) {
+      void (async () => {
+        try {
+          const synced = await syncPolarBilling(checkoutId);
+          setBilling(synced);
+          if (synced.isPaid) {
+            toast.success("Pro subscription activated!");
+          }
+        } catch {
+          // ignore if checkout hasn't finalized yet
+        } finally {
+          window.history.replaceState({}, "", "/dashboard");
+        }
+      })();
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
     const timer = setTimeout(() => {
       void loadAll();
     }, 0);
@@ -366,7 +390,11 @@ export default function Home() {
       {billing && !billing.hasAccess ? (
         <ScrollArea className="h-[calc(100dvh-3.5rem)] w-full">
           <main className="mx-auto max-w-6xl p-4 sm:p-6">
-            <BillingPanel billing={billing} locked />
+            <BillingPanel
+              billing={billing}
+              locked
+              onBillingUpdated={(updated) => setBilling(updated)}
+            />
           </main>
         </ScrollArea>
       ) : (
@@ -468,7 +496,10 @@ export default function Home() {
 
             <TabsContent value="billing" className="mt-0 lg:h-full">
               <ScrollArea className="w-full lg:h-full">
-                <BillingPanel billing={billing} />
+                <BillingPanel
+                  billing={billing}
+                  onBillingUpdated={(updated) => setBilling(updated)}
+                />
               </ScrollArea>
             </TabsContent>
           </main>
