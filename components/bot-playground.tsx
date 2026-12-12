@@ -94,16 +94,18 @@ export function BotPlayground({
   return (
     <div className="grid grid-cols-1 gap-4 lg:h-full lg:grid-cols-12">
       <Card className="gap-0 py-0 lg:col-span-6 lg:h-full lg:overflow-hidden">
-        <CardHeader className="flex h-16 shrink-0 flex-col justify-center border-b px-5 py-0">
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="size-4 text-muted-foreground" />
-            <CardTitle className="text-sm font-semibold">
-              Assistant Settings
-            </CardTitle>
+        <CardHeader className="flex h-16 shrink-0 flex-row items-center justify-between gap-3 border-b px-5 py-0">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal className="size-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-semibold">
+                Assistant Settings
+              </CardTitle>
+            </div>
+            <CardDescription className="text-xs leading-none">
+              Configure name, instructions, and automatic replies.
+            </CardDescription>
           </div>
-          <CardDescription className="text-xs">
-            Configure name, instructions, and automatic replies.
-          </CardDescription>
         </CardHeader>
 
         <ScrollArea className="lg:h-[calc(100%-4rem)]">
@@ -173,16 +175,18 @@ export function BotPlayground({
       </Card>
 
       <Card className="gap-0 py-0 lg:col-span-6 lg:h-full lg:overflow-hidden">
-        <CardHeader className="flex h-16 shrink-0 flex-col justify-center border-b px-5 py-0">
-          <div className="flex items-center gap-2">
-            <Bot className="size-4 text-muted-foreground" />
-            <CardTitle className="text-sm font-semibold">
-              Test Retrieval &amp; Reply
-            </CardTitle>
+        <CardHeader className="flex h-16 shrink-0 flex-row items-center justify-between gap-3 border-b px-5 py-0">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Bot className="size-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-semibold">
+                Test Retrieval &amp; Reply
+              </CardTitle>
+            </div>
+            <CardDescription className="text-xs leading-none">
+              Preview answers against your 768-dim vector knowledge base.
+            </CardDescription>
           </div>
-          <CardDescription className="text-xs">
-            Preview answers against your 768-dim vector knowledge base.
-          </CardDescription>
         </CardHeader>
 
         <div className="flex h-15 shrink-0 items-center border-b px-5">
@@ -209,7 +213,7 @@ export function BotPlayground({
         </div>
 
         <ScrollArea className="lg:h-[calc(100%-7.75rem)]">
-          <CardContent className="p-5">
+          <CardContent className="p-5 h-full">
             {testError && (
               <div className="mb-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
                 {testError}
@@ -243,7 +247,7 @@ export function BotPlayground({
                 </p>
               </div>
             ) : (
-              <div className="rounded-lg border border-dashed py-14 text-center text-xs text-muted-foreground">
+              <div className="rounded-lg border border-dashed py-14 text-center text-xs text-muted-foreground h-full flex items-center justify-center">
                 Send a test prompt above to inspect the generated reply and
                 matched documents.
               </div>

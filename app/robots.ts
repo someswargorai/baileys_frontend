@@ -9,6 +9,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/dashboard", "/super-admin", "/api/", "/qr"],
       },
     ],
-    sitemap: "https://autobuddy.shop/sitemap.xml",
+    sitemap: "https://autobuddy.shortys.shop/sitemap.xml",
   };
 }

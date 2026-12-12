@@ -85,6 +85,12 @@ export function LandingFooter() {
           <Link href="/dashboard" className="hover:text-foreground">
             Workspace
           </Link>
+          <Link href="/privacy" className="hover:text-foreground">
+            Privacy
+          </Link>
+          <Link href="/terms" className="hover:text-foreground">
+            Terms
+          </Link>
           <a
             href="mailto:tryautobuddy@gmail.com"
             className="flex items-center gap-1 hover:text-foreground"

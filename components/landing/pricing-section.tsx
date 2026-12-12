@@ -33,18 +33,18 @@ export function PricingSection() {
         >
           <Badge variant="outline">Pricing</Badge>
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Start with a 7-day trial, then just $1/mo
+            Start with a 7-day trial, then just ₹100/mo
           </h2>
           <p className="text-sm text-muted-foreground sm:text-base">
             Try everything free for 7 days on Starter. Upgrade to Pro for
-            $1/month or $12/year via Polar to keep your bot online.
+            ₹100/month or ₹1,200/year via Polar to keep your bot online.
           </p>
 
           <div className="flex items-center justify-center gap-3 pt-2 text-sm">
             <span
               className={!annualBilling ? "font-medium" : "text-muted-foreground"}
             >
-              Monthly ($1/mo)
+              Monthly (₹100/mo)
             </span>
             <Switch
               checked={annualBilling}
@@ -54,7 +54,7 @@ export function PricingSection() {
             <span
               className={annualBilling ? "font-medium" : "text-muted-foreground"}
             >
-              Annual ($12/yr)
+              Annual (₹1,200/yr)
             </span>
           </div>
         </motion.div>
@@ -64,7 +64,7 @@ export function PricingSection() {
             const price = annualBilling ? plan.annualPrice : plan.monthlyPrice;
             const unit =
               plan.name === "Starter"
-                ? "/ 7 days"
+                ? "for 7 days"
                 : annualBilling
                   ? "/ year"
                   : "/ month";
@@ -114,7 +114,7 @@ export function PricingSection() {
                             className="flex items-baseline gap-1.5"
                           >
                             <span className="text-4xl font-bold tracking-tight">
-                              ${price}
+                              ₹{price.toLocaleString("en-IN")}
                             </span>
                             <span className="text-xs text-muted-foreground">
                               {unit}

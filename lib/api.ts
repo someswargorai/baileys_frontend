@@ -196,6 +196,26 @@ export interface TestReplyResult {
   autoReplyEnabled: boolean;
 }
 
+export interface PaginatedKnowledgeResponse {
+  sources: KnowledgeSource[];
+  total: number;
+  activeCount: number;
+  totalChunks: number;
+  limit: number;
+  offset: number;
+  hasMore: boolean;
+  nextOffset: number | null;
+}
+
+export interface PaginatedChatLogsResponse {
+  logs: ChatLog[];
+  total: number;
+  limit: number;
+  offset: number;
+  hasMore: boolean;
+  nextOffset: number | null;
+}
+
 export function extractApiError(err: unknown, fallback: string): string {
   if (axios.isAxiosError(err)) {
     const serverError = err.response?.data?.error;
@@ -347,11 +367,18 @@ export async function generateQrSvg(value: string): Promise<string> {
   return response.data.svg;
 }
 
-export async function fetchKnowledgeSources(): Promise<KnowledgeSource[]> {
-  const response = await apiClient.get<{ sources: KnowledgeSource[] }>(
-    "/api/knowledge"
+export async function fetchKnowledgeSources({
+  limit = 10,
+  offset = 0,
+}: {
+  limit?: number;
+  offset?: number;
+} = {}): Promise<PaginatedKnowledgeResponse> {
+  const response = await apiClient.get<PaginatedKnowledgeResponse>(
+    "/api/knowledge",
+    { params: { limit, offset } }
   );
-  return response.data.sources;
+  return response.data;
 }
 
 export async function addTextKnowledge(payload: {
@@ -421,9 +448,18 @@ export async function updateBotSettings(payload: {
   return response.data.settings;
 }
 
-export async function fetchChatLogs(): Promise<ChatLog[]> {
-  const response = await apiClient.get<{ logs: ChatLog[] }>("/api/chats");
-  return response.data.logs;
+export async function fetchChatLogs({
+  limit = 10,
+  offset = 0,
+}: {
+  limit?: number;
+  offset?: number;
+} = {}): Promise<PaginatedChatLogsResponse> {
+  const response = await apiClient.get<PaginatedChatLogsResponse>(
+    "/api/chats",
+    { params: { limit, offset } }
+  );
+  return response.data;
 }
 
 export async function testBotReply(message: string): Promise<TestReplyResult> {

@@ -124,7 +124,7 @@ export function BillingPanel({
             </div>
             <CardDescription>
               {isPaid
-                ? `You are on the Pro plan (${billing?.billingInterval === "year" ? "$12/year" : "$1/month"}).${
+                ? `You are on the Pro plan (${billing?.billingInterval === "year" ? "₹1,200/year" : "₹100/month"}).${
                     billing?.cancelAtPeriodEnd
                       ? " Canceled at period end."
                       : ""
@@ -135,7 +135,7 @@ export function BillingPanel({
                         ? ` (ends ${new Date(billing.trialEndsAt).toLocaleDateString()})`
                         : ""
                     }.`
-                  : "Subscribe to Pro ($1/month or $12/year) via Polar to restore WhatsApp automation and workspace access."}
+                  : "Subscribe to Pro (₹100/month or ₹1,200/year) via Polar to restore WhatsApp automation and workspace access."}
             </CardDescription>
           </div>
 
@@ -206,9 +206,9 @@ export function BillingPanel({
                 Included automatically for 7 days when you create an account.
               </CardDescription>
               <div className="pt-2 text-3xl font-bold">
-                $0{" "}
+                ₹0{" "}
                 <span className="text-xs font-normal text-muted-foreground">
-                  / 7 days
+                  for 7 days
                 </span>
               </div>
             </CardHeader>
@@ -249,9 +249,9 @@ export function BillingPanel({
                 Uninterrupted WhatsApp AI automation after your 7-day trial.
               </CardDescription>
               <div className="pt-2 text-3xl font-bold">
-                $1{" "}
+                ₹100{" "}
                 <span className="text-xs font-normal text-muted-foreground">
-                  / month &middot; or $12 / year
+                  / month &middot; or ₹1,200 / year
                 </span>
               </div>
             </CardHeader>
@@ -296,7 +296,7 @@ export function BillingPanel({
                   {checkoutInterval === "month" && (
                     <Loader2 className="mr-1.5 size-3.5 animate-spin" />
                   )}
-                  Subscribe $1/mo
+                  Subscribe ₹100/mo
                 </Button>
                 <Button
                   variant="outline"
@@ -306,7 +306,7 @@ export function BillingPanel({
                   {checkoutInterval === "year" && (
                     <Loader2 className="mr-1.5 size-3.5 animate-spin" />
                   )}
-                  Subscribe $12/yr
+                  Subscribe ₹1,200/yr
                 </Button>
               </div>
             )}

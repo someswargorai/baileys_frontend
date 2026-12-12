@@ -15,7 +15,7 @@ const poppins = Poppins({
   weight: ["600", "700"],
 });
 
-const SITE_URL = "https://autobuddy.shop";
+const SITE_URL = "https://autobuddy.shortys.shop";
 const OG_IMAGE_URL = "https://ik.imagekit.io/rbgeiol1k/autobuddy_og_image.png";
 const TITLE = "AutoBuddy — Your 24/7 WhatsApp AI Assistant";
 const DESCRIPTION =

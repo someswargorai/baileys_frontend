@@ -3,16 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Eye,
-  EyeOff,
-  Loader2,
-  Lock,
-  Mail,
-  User,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Loader2, Lock, Mail, User } from "lucide-react";
+import { SupportPreviewCard } from "@/components/support-preview-card";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -121,10 +113,44 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
         </div>
       </header>
 
-      <div className="flex min-h-[calc(100dvh-3.6rem)] flex-col items-center justify-center px-4 py-8">
-        <div className="w-full max-w-[400px] space-y-6">
-         
-          <Card className="border-border shadow-xs">
+      <div className="grid min-h-[calc(100dvh-3.6rem)] lg:grid-cols-2">
+        {/* Left 50% showcase panel on large screens */}
+        <div className="relative hidden flex-col justify-center overflow-hidden border-r bg-muted/30 px-10 py-12 lg:flex xl:px-16">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_60%_at_30%_20%,rgba(16,185,129,0.12),transparent)]" />
+          <div className="relative mx-auto w-full max-w-md space-y-6">
+            <div className="space-y-2">
+              <h2 className="font-heading text-2xl font-bold tracking-tight">
+                Your 24/7 WhatsApp AI Assistant
+              </h2>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Link WhatsApp via QR code, upload PDFs or business docs, and
+                reply to customers automatically in seconds.
+              </p>
+            </div>
+
+            <SupportPreviewCard />
+
+            <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <Check className="size-3.5 text-emerald-500" />
+                7-day free trial
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Check className="size-3.5 text-emerald-500" />
+                Then ₹100/mo or ₹1,200/yr
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Check className="size-3.5 text-emerald-500" />
+                Cancel anytime
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Right 50% (100% on mobile/tablet) Auth Form */}
+        <div className="flex flex-col items-center justify-center px-4 py-8">
+          <div className="w-full max-w-[400px] space-y-6">
+            <Card className="border-border shadow-xs">
             <CardHeader className="space-y-1 pb-4">
               <CardTitle className="text-lg font-semibold tracking-tight">
                 {mode === "login" ? "Sign in" : "Create an account"}
@@ -361,6 +387,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               </p>
             </CardContent>
           </Card>
+          </div>
         </div>
       </div>
     </div>

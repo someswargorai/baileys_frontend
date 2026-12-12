@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlignLeft,
   Database,
@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
@@ -36,13 +37,78 @@ import {
 
 interface KnowledgeManagerProps {
   sources: KnowledgeSource[];
+  totalCount: number;
+  activeCount: number;
+  totalChunks: number;
+  loading?: boolean;
+  hasMore: boolean;
+  loadingMore: boolean;
+  onLoadMore: () => Promise<void>;
   onRefresh: () => Promise<void>;
+}
+
+function KnowledgeSourceSkeleton() {
+  return (
+    <div className="rounded-lg border bg-card p-3.5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Skeleton className="size-3.5 rounded-sm" />
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-4 w-10 rounded-full" />
+            <Skeleton className="h-3 w-20" />
+          </div>
+          <div className="space-y-1.5">
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-4/5" />
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Skeleton className="h-5 w-9 rounded-full" />
+          <Skeleton className="size-7 rounded-md" />
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function KnowledgeManager({
   sources,
+  totalCount,
+  activeCount,
+  totalChunks,
+  loading = false,
+  hasMore,
+  loadingMore,
+  onLoadMore,
   onRefresh,
 }: KnowledgeManagerProps) {
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || !hasMore) return;
+
+    const scrollViewport = sentinel.closest(
+      '[data-slot="scroll-area-viewport"]'
+    ) as HTMLElement | null;
+    const root =
+      scrollViewport && scrollViewport.scrollHeight > scrollViewport.clientHeight
+        ? scrollViewport
+        : null;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && !loadingMore) {
+          void onLoadMore();
+        }
+      },
+      { root, rootMargin: "120px" }
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, loadingMore, onLoadMore, sources.length]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [pdfTitle, setPdfTitle] = useState("");
@@ -142,19 +208,29 @@ export function KnowledgeManager({
     }
   };
 
-  const activeCount = sources.filter((s) => s.is_active).length;
+  const displayTotal = Math.max(totalCount, sources.length);
+  const displayActive = Math.max(
+    activeCount,
+    sources.filter((s) => s.is_active).length
+  );
+  const displayChunks = Math.max(
+    totalChunks,
+    sources.reduce((sum, s) => sum + s.chunk_count, 0)
+  );
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:h-full lg:grid-cols-12">
       <Card className="gap-0 py-0 lg:col-span-5 lg:h-full lg:overflow-hidden">
-        <CardHeader className="flex h-16 shrink-0 flex-col justify-center border-b px-5 py-0">
-          <div className="flex items-center gap-2">
-            <Plus className="size-4 text-muted-foreground" />
-            <CardTitle className="text-sm font-semibold">Add Source</CardTitle>
+        <CardHeader className="flex h-16 shrink-0 flex-row items-center justify-between gap-3 border-b px-5 py-0">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Plus className="size-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-semibold">Add Source</CardTitle>
+            </div>
+            <CardDescription className="text-xs leading-none">
+              Upload a PDF or paste text for semantic search.
+            </CardDescription>
           </div>
-          <CardDescription className="text-xs">
-            Upload a PDF or paste text for semantic search.
-          </CardDescription>
         </CardHeader>
 
         <ScrollArea className="lg:h-[calc(100%-4rem)]">
@@ -325,27 +401,41 @@ export function KnowledgeManager({
       </Card>
 
       <Card className="gap-0 py-0 lg:col-span-7 lg:h-full lg:overflow-hidden">
-        <CardHeader className="flex h-16 shrink-0 flex-row items-center justify-between border-b px-5 py-0">
-          <div>
+        <CardHeader className="flex h-16 shrink-0 flex-row items-center justify-between gap-3 border-b px-5 py-0">
+          <div className="space-y-1">
             <div className="flex items-center gap-2">
               <Database className="size-4 text-muted-foreground" />
               <CardTitle className="text-sm font-semibold">
                 Indexed Documents
               </CardTitle>
             </div>
-            <CardDescription className="text-xs">
-              {activeCount} of {sources.length} sources active
+            <CardDescription className="text-xs leading-none">
+              {loading && sources.length === 0 ? (
+                <Skeleton className="mt-1 h-3 w-28" />
+              ) : (
+                `${displayActive} of ${displayTotal} sources active`
+              )}
             </CardDescription>
           </div>
-          <Badge variant="secondary" className="font-mono text-[11px]">
-            {sources.reduce((sum, s) => sum + s.chunk_count, 0)} chunks
-          </Badge>
+          {loading && sources.length === 0 ? (
+            <Skeleton className="h-5 w-16 rounded-full" />
+          ) : (
+            <Badge variant="secondary" className="font-mono text-[11px]">
+              {displayChunks} chunks
+            </Badge>
+          )}
         </CardHeader>
 
         <ScrollArea className="lg:h-[calc(100%-4rem)]">
-          <CardContent className="p-5">
-            {sources.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-14 text-center">
+          <CardContent className="h-full p-5">
+            {loading && sources.length === 0 ? (
+              <div className="space-y-2.5">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <KnowledgeSourceSkeleton key={i} />
+                ))}
+              </div>
+            ) : sources.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-14 text-center h-full">
                 <Database className="mb-2 size-6 text-muted-foreground/50" />
                 <p className="text-sm font-medium">No sources yet</p>
                 <p className="mt-1 max-w-xs text-xs text-muted-foreground">
@@ -418,6 +508,31 @@ export function KnowledgeManager({
                     </div>
                   </div>
                 ))}
+
+                {loadingMore && (
+                  <div className="space-y-2.5">
+                    <KnowledgeSourceSkeleton />
+                    <KnowledgeSourceSkeleton />
+                  </div>
+                )}
+
+                <div ref={sentinelRef} className="flex justify-center py-3">
+                  {loadingMore ? null : hasMore ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      onClick={() => void onLoadMore()}
+                      className="text-xs text-muted-foreground"
+                    >
+                      Load more ({sources.length} of {displayTotal})
+                    </Button>
+                  ) : (
+                    <span className="text-[11px] text-muted-foreground">
+                      Showing all {displayTotal} sources
+                    </span>
+                  )}
+                </div>
               </div>
             )}
           </CardContent>

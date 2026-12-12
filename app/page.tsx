@@ -6,7 +6,7 @@ const jsonLd = {
   name: "AutoBuddy",
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
-  url: "https://autobuddy.shop",
+  url: "https://autobuddy.shortys.shop",
   description:
     "AutoBuddy helps small business owners turn their WhatsApp into a smart, 24/7 customer assistant. Scan a QR code, upload PDFs or business info, and reply automatically in seconds.",
   offers: [
@@ -14,19 +14,19 @@ const jsonLd = {
       "@type": "Offer",
       name: "Starter 7-Day Free Trial",
       price: "0",
-      priceCurrency: "USD",
+      priceCurrency: "INR",
     },
     {
       "@type": "Offer",
       name: "Pro Monthly",
-      price: "1",
-      priceCurrency: "USD",
+      price: "100",
+      priceCurrency: "INR",
     },
     {
       "@type": "Offer",
       name: "Pro Annual",
-      price: "12",
-      priceCurrency: "USD",
+      price: "1200",
+      priceCurrency: "INR",
     },
   ],
 };

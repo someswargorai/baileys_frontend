@@ -69,9 +69,9 @@ type CriticalAction =
   | { type: "unban"; target: SuperAdminUser }
   | { type: "role"; target: SuperAdminUser; nextRole: "user" | "super_admin" };
 
-function formatMoney(cents: number, currency = "usd"): string {
+function formatMoney(cents: number, currency = "inr"): string {
   const amount = (cents || 0) / 100;
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: currency.toUpperCase(),
     minimumFractionDigits: 2,
@@ -469,7 +469,7 @@ export function SuperAdminDashboard({
                                     }`}
                                   >
                                     {u.billing.isPaid
-                                      ? `Pro (${u.billing.billingInterval === "year" ? "$12/yr" : "$1/mo"})`
+                                      ? `Pro (${u.billing.billingInterval === "year" ? "₹1,200/yr" : "₹100/mo"})`
                                       : u.billing.isInTrial
                                         ? `Trial (${u.billing.trialDaysRemaining}d left)`
                                         : "Trial Expired"}
@@ -608,8 +608,8 @@ export function SuperAdminDashboard({
                               {formatMoney(
                                 sub.billing.amountCents ||
                                   (sub.billing.billingInterval === "year"
-                                    ? 1200
-                                    : 100),
+                                    ? 120000
+                                    : 10000),
                                 sub.billing.currency
                               )}
                             </TableCell>

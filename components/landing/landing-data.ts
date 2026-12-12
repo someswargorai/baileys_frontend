@@ -141,8 +141,8 @@ export const PRICING_PLANS = [
     badge: "Required After Trial",
     description:
       "Keep your WhatsApp AI assistant running 24/7 after your 7-day trial ends with simple flat pricing.",
-    monthlyPrice: 1,
-    annualPrice: 12,
+    monthlyPrice: 100,
+    annualPrice: 1200,
     cta: "Upgrade to Pro",
     highlighted: true,
     intervalQuery: true,

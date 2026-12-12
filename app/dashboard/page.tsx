@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -25,6 +25,14 @@ import { KnowledgeManager } from "@/components/knowledge-manager";
 import { WhatsAppConnectCard } from "@/components/whatsapp-connect-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -83,16 +91,37 @@ export default function Home() {
   const [waStatus, setWaStatus] = useState<string | null>(null);
 
   const [sources, setSources] = useState<KnowledgeSource[]>([]);
+  const [sourcesTotal, setSourcesTotal] = useState(0);
+  const [sourcesActiveCount, setSourcesActiveCount] = useState(0);
+  const [sourcesTotalChunks, setSourcesTotalChunks] = useState(0);
+  const [sourcesHasMore, setSourcesHasMore] = useState(false);
+  const [loadingMoreSources, setLoadingMoreSources] = useState(false);
+  const [initialDataLoading, setInitialDataLoading] = useState(true);
+
   const [settings, setSettings] = useState<BotSettings | null>(null);
+
   const [chatLogs, setChatLogs] = useState<ChatLog[]>([]);
+  const [logsTotal, setLogsTotal] = useState(0);
+  const [logsHasMore, setLogsHasMore] = useState(false);
+  const [loadingMoreLogs, setLoadingMoreLogs] = useState(false);
+
+  const [activeTab, setActiveTab] = useState("knowledge");
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const lastQrRef = useRef<string | null>(null);
 
   const handleSignOut = useCallback(() => {
     clearAuthToken();
     setUser(null);
     setBilling(null);
     setSources([]);
+    setSourcesTotal(0);
+    setSourcesActiveCount(0);
+    setSourcesTotalChunks(0);
+    setSourcesHasMore(false);
     setSettings(null);
     setChatLogs([]);
+    setLogsTotal(0);
+    setLogsHasMore(false);
     setQrSvg(null);
     setWaStatus(null);
   }, []);
@@ -140,15 +169,73 @@ export default function Home() {
   }, []);
 
   const loadKnowledgeAndLogs = useCallback(async () => {
-    const [sourcesRes, settingsRes, logsRes] = await Promise.allSettled([
-      fetchKnowledgeSources(),
-      fetchBotSettings(),
-      fetchChatLogs(),
-    ]);
-    if (sourcesRes.status === "fulfilled") setSources(sourcesRes.value);
-    if (settingsRes.status === "fulfilled") setSettings(settingsRes.value);
-    if (logsRes.status === "fulfilled") setChatLogs(logsRes.value);
+    try {
+      const [sourcesRes, settingsRes, logsRes] = await Promise.allSettled([
+        fetchKnowledgeSources({ limit: 10, offset: 0 }),
+        fetchBotSettings(),
+        fetchChatLogs({ limit: 10, offset: 0 }),
+      ]);
+      if (sourcesRes.status === "fulfilled") {
+        setSources(sourcesRes.value.sources);
+        setSourcesTotal(sourcesRes.value.total);
+        setSourcesActiveCount(sourcesRes.value.activeCount);
+        setSourcesTotalChunks(sourcesRes.value.totalChunks);
+        setSourcesHasMore(sourcesRes.value.hasMore);
+      }
+      if (settingsRes.status === "fulfilled") {
+        setSettings(settingsRes.value);
+      }
+      if (logsRes.status === "fulfilled") {
+        setChatLogs(logsRes.value.logs);
+        setLogsTotal(logsRes.value.total);
+        setLogsHasMore(logsRes.value.hasMore);
+      }
+    } finally {
+      setInitialDataLoading(false);
+    }
   }, []);
+
+  const loadMoreSources = useCallback(async () => {
+    if (loadingMoreSources || !sourcesHasMore) return;
+    setLoadingMoreSources(true);
+    try {
+      const res = await fetchKnowledgeSources({
+        limit: 10,
+        offset: sources.length,
+      });
+      setSources((prev) => {
+        const seen = new Set(prev.map((item) => item.id));
+        const next = res.sources.filter((item) => !seen.has(item.id));
+        return [...prev, ...next];
+      });
+      setSourcesTotal(res.total);
+      setSourcesActiveCount(res.activeCount);
+      setSourcesTotalChunks(res.totalChunks);
+      setSourcesHasMore(res.hasMore);
+    } finally {
+      setLoadingMoreSources(false);
+    }
+  }, [loadingMoreSources, sources.length, sourcesHasMore]);
+
+  const loadMoreLogs = useCallback(async () => {
+    if (loadingMoreLogs || !logsHasMore) return;
+    setLoadingMoreLogs(true);
+    try {
+      const res = await fetchChatLogs({
+        limit: 10,
+        offset: chatLogs.length,
+      });
+      setChatLogs((prev) => {
+        const seen = new Set(prev.map((item) => item.id));
+        const next = res.logs.filter((item) => !seen.has(item.id));
+        return [...prev, ...next];
+      });
+      setLogsTotal(res.total);
+      setLogsHasMore(res.hasMore);
+    } finally {
+      setLoadingMoreLogs(false);
+    }
+  }, [chatLogs.length, loadingMoreLogs, logsHasMore]);
 
   const loadAll = useCallback(
     async (silent = false) => {
@@ -236,13 +323,39 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [loadAll, user]);
 
+  const pollWhatsAppOnly = useCallback(async () => {
+    if (!user || (billing && !billing.hasAccess)) return;
+    try {
+      const baileysRes = await fetchBaileysStatus();
+      const { qr: qrValue, status } = extractBaileysInfo(baileysRes.data);
+      setWaStatus(status);
+
+      if (qrValue) {
+        if (qrValue !== lastQrRef.current) {
+          const svg = await generateQrSvg(qrValue);
+          lastQrRef.current = qrValue;
+          setQrSvg(svg);
+          setQrError(null);
+        }
+      } else {
+        lastQrRef.current = null;
+        setQrSvg(null);
+        setQrError(null);
+      }
+    } catch {
+      // ignore transient poll errors
+    }
+  }, [billing, user]);
+
   useEffect(() => {
-    if (!user) return;
+    if (!user || activeTab !== "whatsapp" || waStatus === "open") return;
+    if (billing && !billing.hasAccess) return;
+
     const interval = setInterval(() => {
-      void loadAll(true);
-    }, waStatus === "open" ? 10000 : 3000);
+      void pollWhatsAppOnly();
+    }, 5000);
     return () => clearInterval(interval);
-  }, [loadAll, user, waStatus]);
+  }, [activeTab, billing, pollWhatsAppOnly, user, waStatus]);
 
   const handleDisconnectWhatsApp = async () => {
     await logoutBaileysSession();
@@ -251,10 +364,30 @@ export default function Home() {
 
   if (authChecking) {
     return (
-      <div className="flex h-dvh items-center justify-center bg-background">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" />
-          Loading workspace...
+      <div className="relative flex h-dvh flex-col items-center justify-center overflow-hidden bg-background px-4">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.08),transparent_55%)]" />
+        <div className="relative flex flex-col items-center gap-4 text-center">
+          <div className="relative flex size-16 items-center justify-center rounded-2xl border border-emerald-500/25 bg-emerald-500/10 shadow-sm">
+            <Image
+              src="/autobuddy-logo.png"
+              alt="AutoBuddy"
+              width={40}
+              height={40}
+              priority
+              className="size-10 rounded-xl object-contain"
+            />
+            <span className="absolute -right-1 -bottom-1 flex size-5 items-center justify-center rounded-full border bg-background shadow-xs">
+              <Loader2 className="size-3 animate-spin text-emerald-600 dark:text-emerald-400" />
+            </span>
+          </div>
+          <div className="space-y-1">
+            <p className="font-heading text-base font-bold tracking-tight text-foreground">
+              AutoBuddy
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Loading your WhatsApp workspace...
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -265,27 +398,52 @@ export default function Home() {
   }
 
   const isBackendOnline = Boolean(health && !error);
-  const activeSources = sources.filter((s) => s.is_active).length;
+  const activeSources = Math.max(
+    sourcesActiveCount,
+    sources.filter((s) => s.is_active).length
+  );
+  const totalRepliesCount = Math.max(logsTotal, chatLogs.length);
 
   return (
     <div className="min-h-dvh bg-background text-foreground lg:h-dvh lg:overflow-hidden">
       <header className="sticky top-0 z-30 h-14 border-b bg-background/95 px-4 backdrop-blur-sm sm:px-6">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-3">
-          <Link
-            href="/"
-            className="flex min-w-0 items-center gap-2 transition-opacity hover:opacity-85 sm:gap-2.5"
-          >
-            <Image
-              src="/autobuddy-logo.png"
-              alt="AutoBuddy"
-              width={32}
-              height={32}
-              className="size-8 shrink-0 rounded-lg object-contain"
-            />
-            <span className="truncate font-heading text-xs font-semibold tracking-tight sm:text-sm">
-              AutoBuddy
-            </span>
-          </Link>
+          <div className="flex min-w-0 items-center gap-3">
+            <Link
+              href="/"
+              className="flex min-w-0 items-center gap-2 transition-opacity hover:opacity-85 sm:gap-2.5"
+            >
+              <Image
+                src="/autobuddy-logo.png"
+                alt="AutoBuddy"
+                width={32}
+                height={32}
+                className="size-8 shrink-0 rounded-lg object-contain"
+              />
+              <span className="truncate font-heading text-sm font-semibold tracking-tight">
+                AutoBuddy
+              </span>
+            </Link>
+
+            <div className="hidden items-center gap-2 border-l pl-3 text-[11px] font-medium text-muted-foreground md:flex">
+              <span className="inline-flex items-center gap-1.5 rounded-full border bg-muted/40 px-2.5 py-0.5">
+                <span
+                  className={`size-1.5 rounded-full ${
+                    waStatus === "open" ? "bg-emerald-500" : "bg-amber-500"
+                  }`}
+                />
+                {waStatus === "open" ? "WhatsApp linked" : "WhatsApp unlinked"}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border bg-muted/40 px-2.5 py-0.5">
+                <span
+                  className={`size-1.5 rounded-full ${
+                    isBackendOnline ? "bg-emerald-500" : "bg-destructive"
+                  }`}
+                />
+                {isBackendOnline ? "Online" : "Offline"}
+              </span>
+            </div>
+          </div>
 
           <div className="flex items-center gap-2">
             {error && (
@@ -296,47 +454,6 @@ export default function Home() {
                 <AlertCircle className="size-3.5 shrink-0" />
                 Backend error
               </div>
-            )}
-
-            <div className="hidden items-center gap-1.5 rounded-md border px-2 py-1 text-xs text-muted-foreground md:flex">
-              <span
-                className={`size-1.5 rounded-full ${
-                  waStatus === "open" ? "bg-emerald-500" : "bg-amber-500"
-                }`}
-              />
-              {waStatus === "open" ? "WhatsApp linked" : "WhatsApp unlinked"}
-            </div>
-
-            <div className="hidden items-center gap-1.5 rounded-md border px-2 py-1 text-xs text-muted-foreground sm:flex">
-              <span
-                className={`size-1.5 rounded-full ${
-                  isBackendOnline ? "bg-emerald-500" : "bg-destructive"
-                }`}
-              />
-              {isBackendOnline ? "Online" : "Offline"}
-            </div>
-
-            {billing && (
-              <Badge
-                variant={
-                  billing.isPaid
-                    ? "default"
-                    : billing.isInTrial
-                      ? "secondary"
-                      : "destructive"
-                }
-                className={
-                  billing.isPaid
-                    ? "shrink-0 bg-emerald-600 text-[10px] text-white sm:text-xs"
-                    : "shrink-0 text-[10px] sm:text-xs"
-                }
-              >
-                {billing.isPaid
-                  ? "Pro"
-                  : billing.isInTrial
-                    ? `Trial · ${billing.trialDaysRemaining}d`
-                    : "Expired"}
-              </Badge>
             )}
 
             {user.role === "super_admin" && (
@@ -352,36 +469,61 @@ export default function Home() {
               </Button>
             )}
 
-            <Badge
-              variant="secondary"
-              className="hidden gap-1.5 font-normal sm:inline-flex"
+            <div
               title={user.email}
+              className="flex h-8 items-center gap-2 rounded-full border bg-muted/40 px-2.5 text-xs"
             >
-              <UserIcon className="size-3" />
-              {user.name}
-            </Badge>
+              <UserIcon className="hidden size-3.5 text-muted-foreground sm:block" />
+              <span className="hidden max-w-32 truncate font-medium sm:inline">
+                {user.name}
+              </span>
+              {billing && (
+                <Badge
+                  variant={
+                    billing.isPaid
+                      ? "default"
+                      : billing.isInTrial
+                        ? "secondary"
+                        : "destructive"
+                  }
+                  className={
+                    billing.isPaid
+                      ? "h-5 bg-emerald-600 px-1.5 text-[10px] text-white"
+                      : "h-5 px-1.5 text-[10px]"
+                  }
+                >
+                  {billing.isPaid
+                    ? "Pro"
+                    : billing.isInTrial
+                      ? `Trial · ${billing.trialDaysRemaining}d`
+                      : "Expired"}
+                </Badge>
+              )}
+            </div>
 
             <Button
-              variant="outline"
-              size="sm"
+              variant="ghost"
+              size="icon-sm"
               onClick={() => void loadAll()}
               disabled={loading}
-              className="h-8 gap-1.5 text-xs"
+              title="Refresh workspace"
+              aria-label="Refresh workspace"
+              className="text-muted-foreground hover:text-foreground"
             >
               <RefreshCw
-                className={`size-3.5 ${loading ? "animate-spin" : ""}`}
+                className={`size-4 ${loading ? "animate-spin" : ""}`}
               />
-              <span className="hidden sm:inline">Refresh</span>
             </Button>
 
             <Button
               variant="ghost"
-              size="sm"
-              onClick={handleSignOut}
-              className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+              size="icon-sm"
+              onClick={() => setLogoutOpen(true)}
+              title="Sign out"
+              aria-label="Sign out"
+              className="text-muted-foreground hover:text-foreground"
             >
-              <LogOut className="size-3.5" />
-              <span className="hidden sm:inline">Logout</span>
+              <LogOut className="size-4" />
             </Button>
           </div>
         </div>
@@ -399,10 +541,19 @@ export default function Home() {
         </ScrollArea>
       ) : (
         <Tabs
-          defaultValue="knowledge"
+          value={activeTab}
           onValueChange={(val) => {
+            setActiveTab(val);
             if (val === "whatsapp") {
-              void loadAll(true);
+              void pollWhatsAppOnly();
+            } else if (val === "logs") {
+              void fetchChatLogs({ limit: 10, offset: 0 })
+                .then((res) => {
+                  setChatLogs(res.logs);
+                  setLogsTotal(res.total);
+                  setLogsHasMore(res.hasMore);
+                })
+                .catch(() => {});
             }
           }}
           className="flex min-h-[calc(100dvh-3.5rem)] flex-col gap-0 lg:h-[calc(100dvh-3.5rem)]"
@@ -460,7 +611,7 @@ export default function Home() {
                   {settings?.auto_reply_enabled ?? true ? "on" : "paused"}
                 </span>
                 <span>&middot;</span>
-                <span>{chatLogs.length} replies</span>
+                <span>{totalRepliesCount} replies</span>
               </div>
             </div>
           </div>
@@ -469,6 +620,13 @@ export default function Home() {
             <TabsContent value="knowledge" className="mt-0 h-full">
               <KnowledgeManager
                 sources={sources}
+                totalCount={sourcesTotal}
+                activeCount={sourcesActiveCount}
+                totalChunks={sourcesTotalChunks}
+                loading={initialDataLoading}
+                hasMore={sourcesHasMore}
+                loadingMore={loadingMoreSources}
+                onLoadMore={loadMoreSources}
                 onRefresh={loadKnowledgeAndLogs}
               />
             </TabsContent>
@@ -491,7 +649,14 @@ export default function Home() {
             </TabsContent>
 
             <TabsContent value="logs" className="mt-0 h-full">
-              <ChatLogsPanel logs={chatLogs} />
+              <ChatLogsPanel
+                logs={chatLogs}
+                totalCount={logsTotal}
+                loading={initialDataLoading}
+                hasMore={logsHasMore}
+                loadingMore={loadingMoreLogs}
+                onLoadMore={loadMoreLogs}
+              />
             </TabsContent>
 
             <TabsContent value="billing" className="mt-0 lg:h-full">
@@ -505,6 +670,32 @@ export default function Home() {
           </main>
         </Tabs>
       )}
+
+      <Dialog open={logoutOpen} onOpenChange={setLogoutOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Sign out of AutoBuddy?</DialogTitle>
+            <DialogDescription>
+              You will be signed out of your workspace on this device. Your
+              WhatsApp session and knowledge base will remain intact.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setLogoutOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setLogoutOpen(false);
+                handleSignOut();
+              }}
+            >
+              Sign out
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
