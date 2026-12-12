@@ -22,7 +22,7 @@ function formatJid(jid: string): string {
 
 export function ChatLogsPanel({ logs }: ChatLogsPanelProps) {
   return (
-    <Card className="h-full gap-0 overflow-hidden py-0">
+    <Card className="gap-0 py-0 lg:h-full lg:overflow-hidden">
       <CardHeader className="flex h-16 shrink-0 flex-row items-center justify-between border-b px-5 py-0">
         <div>
           <div className="flex items-center gap-2">
@@ -40,7 +40,7 @@ export function ChatLogsPanel({ logs }: ChatLogsPanelProps) {
         </Badge>
       </CardHeader>
 
-      <ScrollArea className="h-[calc(100%-4rem)]">
+      <ScrollArea className="lg:h-[calc(100%-4rem)]">
         <CardContent className="p-5">
           {logs.length === 0 ? (
             <div className="rounded-lg border border-dashed py-16 text-center text-xs text-muted-foreground">

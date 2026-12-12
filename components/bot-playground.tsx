@@ -92,8 +92,8 @@ export function BotPlayground({
   };
 
   return (
-    <div className="grid h-full grid-cols-1 gap-4 lg:grid-cols-12">
-      <Card className="h-[calc(50%-0.5rem)] gap-0 overflow-hidden py-0 lg:col-span-6 lg:h-full">
+    <div className="grid grid-cols-1 gap-4 lg:h-full lg:grid-cols-12">
+      <Card className="gap-0 py-0 lg:col-span-6 lg:h-full lg:overflow-hidden">
         <CardHeader className="flex h-16 shrink-0 flex-col justify-center border-b px-5 py-0">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="size-4 text-muted-foreground" />
@@ -106,7 +106,7 @@ export function BotPlayground({
           </CardDescription>
         </CardHeader>
 
-        <ScrollArea className="h-[calc(100%-4rem)]">
+        <ScrollArea className="lg:h-[calc(100%-4rem)]">
           <CardContent className="p-5">
             <form onSubmit={handleSave} className="space-y-4">
               <div className="flex items-center justify-between rounded-lg border px-3.5 py-3">
@@ -172,7 +172,7 @@ export function BotPlayground({
         </ScrollArea>
       </Card>
 
-      <Card className="h-[calc(50%-0.5rem)] gap-0 overflow-hidden py-0 lg:col-span-6 lg:h-full">
+      <Card className="gap-0 py-0 lg:col-span-6 lg:h-full lg:overflow-hidden">
         <CardHeader className="flex h-16 shrink-0 flex-col justify-center border-b px-5 py-0">
           <div className="flex items-center gap-2">
             <Bot className="size-4 text-muted-foreground" />
@@ -208,7 +208,7 @@ export function BotPlayground({
           </form>
         </div>
 
-        <ScrollArea className="h-[calc(100%-7.75rem)]">
+        <ScrollArea className="lg:h-[calc(100%-7.75rem)]">
           <CardContent className="p-5">
             {testError && (
               <div className="mb-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">

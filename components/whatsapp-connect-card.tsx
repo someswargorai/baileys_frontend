@@ -40,8 +40,8 @@ export function WhatsAppConnectCard({
   };
 
   return (
-    <Card className="h-full gap-0 overflow-hidden py-0">
-      <CardHeader className="flex h-16 shrink-0 flex-row items-center justify-between gap-3 border-b px-5 py-0">
+    <Card className="gap-0 py-0 lg:h-full lg:overflow-hidden">
+      <CardHeader className="flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5 sm:py-0">
         <div>
           <div className="flex items-center gap-2">
             <QrCode className="size-4 text-muted-foreground" />
@@ -98,8 +98,8 @@ export function WhatsAppConnectCard({
         </div>
       </CardHeader>
 
-      <ScrollArea className="h-[calc(100%-4rem)]">
-        <CardContent className="flex flex-col items-center justify-center gap-8 p-8 sm:flex-row sm:items-start">
+      <ScrollArea className="lg:h-[calc(100%-4rem)]">
+        <CardContent className="flex flex-col items-center justify-center gap-6 p-5 sm:flex-row sm:items-start sm:gap-8 sm:p-8">
           <div className="flex size-56 shrink-0 items-center justify-center rounded-xl border bg-white p-4">
             {waStatus === "open" ? (
               <div className="flex flex-col items-center gap-2 text-center text-emerald-600">

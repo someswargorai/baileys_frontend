@@ -37,29 +37,117 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (axios.isAxiosError(error) && error.response?.status === 401) {
-      const url = error.config?.url || "";
-      if (!url.includes("/api/auth/login") && !url.includes("/api/auth/register")) {
-        clearAuthToken();
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new Event("auth:unauthorized"));
+    if (axios.isAxiosError(error)) {
+      if (error.response?.status === 401) {
+        const url = error.config?.url || "";
+        if (
+          !url.includes("/api/auth/login") &&
+          !url.includes("/api/auth/register")
+        ) {
+          clearAuthToken();
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new Event("auth:unauthorized"));
+          }
         }
+      } else if (
+        error.response?.status === 402 &&
+        typeof window !== "undefined"
+      ) {
+        window.dispatchEvent(
+          new CustomEvent("billing:required", {
+            detail: error.response.data?.billing ?? null,
+          })
+        );
       }
     }
     return Promise.reject(error);
   }
 );
 
+export interface BillingStatus {
+  plan: "starter" | "pro";
+  status: string;
+  hasAccess: boolean;
+  isPaid: boolean;
+  isInTrial: boolean;
+  trialExpired: boolean;
+  trialEndsAt: string;
+  trialDaysRemaining: number;
+  billingInterval: "month" | "year" | null;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  canManagePortal: boolean;
+}
+
 export interface AuthUser {
   id: string;
   name: string;
   email: string;
+  role?: "user" | "super_admin";
+  is_banned?: boolean;
+  ban_reason?: string | null;
   created_at: string;
+}
+
+export interface SuperAdminMetrics {
+  totalUsers: number;
+  bannedUsers: number;
+  superAdmins: number;
+  activeProSubscriptions: number;
+  trialingUsers: number;
+  expiredUsers: number;
+  canceledAtPeriodEnd: number;
+  mrrCents: number;
+  arrCents: number;
+  totalEarningsCents: number;
+  monthEarningsCents: number;
+  paidOrdersCount: number;
+  linkedWhatsAppSessions: number;
+}
+
+export interface SuperAdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: "user" | "super_admin";
+  isBanned: boolean;
+  banReason: string | null;
+  bannedAt: string | null;
+  createdAt: string;
+  docsCount: number;
+  chatCount: number;
+  billing: BillingStatus & {
+    amountCents: number;
+    currency: string;
+    polarCustomerId: string | null;
+    polarSubscriptionId: string | null;
+  };
+}
+
+export interface SuperAdminPaymentOrder {
+  id: string;
+  polar_order_id: string;
+  polar_subscription_id: string | null;
+  amount_cents: number;
+  currency: string;
+  billing_reason: string | null;
+  status: string;
+  paid_at: string;
+  user_name: string | null;
+  user_email: string | null;
+}
+
+export interface SuperAdminOverview {
+  metrics: SuperAdminMetrics;
+  users: SuperAdminUser[];
+  subscriptions: SuperAdminUser[];
+  recentPayments: SuperAdminPaymentOrder[];
 }
 
 export interface AuthResponse {
   user: AuthUser;
   token: string;
+  billing?: BillingStatus;
 }
 
 export interface HealthResponse {
@@ -145,9 +233,78 @@ export async function loginUser(payload: {
   return response.data;
 }
 
-export async function fetchCurrentUser(): Promise<AuthUser> {
-  const response = await apiClient.get<{ user: AuthUser }>("/api/auth/me");
-  return response.data.user;
+export async function fetchCurrentUser(): Promise<{
+  user: AuthUser;
+  billing?: BillingStatus;
+}> {
+  const response = await apiClient.get<{
+    user: AuthUser;
+    billing?: BillingStatus;
+  }>("/api/auth/me");
+  return response.data;
+}
+
+export async function fetchBillingStatus(): Promise<BillingStatus> {
+  const response = await apiClient.get<{ billing: BillingStatus }>(
+    "/api/billing/status"
+  );
+  return response.data.billing;
+}
+
+export async function createPolarCheckout(
+  interval: "month" | "year"
+): Promise<{ id: string; url: string }> {
+  const response = await apiClient.post<{ id: string; url: string }>(
+    "/api/billing/checkout",
+    { interval }
+  );
+  return response.data;
+}
+
+export async function createPolarPortalSession(): Promise<{ url: string }> {
+  const response = await apiClient.post<{ url: string }>(
+    "/api/billing/portal"
+  );
+  return response.data;
+}
+
+export async function fetchSuperAdminOverview(): Promise<SuperAdminOverview> {
+  const response = await apiClient.get<SuperAdminOverview>(
+    "/api/super-admin/overview"
+  );
+  return response.data;
+}
+
+export async function banUserAccount(
+  userId: string,
+  reason: string
+): Promise<{ id: string; isBanned: boolean; banReason: string }> {
+  const response = await apiClient.post<{
+    id: string;
+    isBanned: boolean;
+    banReason: string;
+  }>(`/api/super-admin/users/${userId}/ban`, { reason });
+  return response.data;
+}
+
+export async function unbanUserAccount(
+  userId: string
+): Promise<{ id: string; isBanned: boolean }> {
+  const response = await apiClient.post<{ id: string; isBanned: boolean }>(
+    `/api/super-admin/users/${userId}/unban`
+  );
+  return response.data;
+}
+
+export async function updateUserRoleAccount(
+  userId: string,
+  role: "user" | "super_admin"
+): Promise<{ id: string; role: "user" | "super_admin" }> {
+  const response = await apiClient.patch<{
+    id: string;
+    role: "user" | "super_admin";
+  }>(`/api/super-admin/users/${userId}/role`, { role });
+  return response.data;
 }
 
 export async function checkBackendHealth(): Promise<HealthResponse> {

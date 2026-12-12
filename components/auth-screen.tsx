@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import {
+  ArrowLeft,
   ArrowRight,
   Eye,
   EyeOff,
   Loader2,
   Lock,
   Mail,
-  MessageSquare,
   User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,7 +23,6 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -91,18 +92,38 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
   };
 
   return (
-    <ScrollArea className="h-dvh w-full bg-muted/25">
-      <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-8">
-        <div className="w-full max-w-[400px] space-y-6">
-          <div className="flex items-center justify-center gap-2.5">
-            <div className="flex size-8 items-center justify-center rounded-lg border bg-background text-foreground shadow-2xs">
-              <MessageSquare className="size-4 text-emerald-600 dark:text-emerald-400" />
-            </div>
-            <span className="text-sm font-semibold tracking-tight">
-              WhatsApp Knowledge Bot
+    <div className="min-h-dvh bg-muted/25">
+      <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur-sm">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <Link href="/" className="flex items-center gap-2.5">
+            <Image
+              src="/autobuddy-logo.png"
+              alt="AutoBuddy"
+              width={32}
+              height={32}
+              className="size-8 rounded-lg object-contain"
+            />
+            <span className="font-heading text-sm font-bold tracking-tight sm:text-base">
+              AutoBuddy
             </span>
-          </div>
+          </Link>
 
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 text-xs"
+            nativeButton={false}
+            render={<Link href="/" />}
+          >
+            <ArrowLeft className="size-3.5" />
+            Back to Home
+          </Button>
+        </div>
+      </header>
+
+      <div className="flex min-h-[calc(100dvh-3.6rem)] flex-col items-center justify-center px-4 py-8">
+        <div className="w-full max-w-[400px] space-y-6">
+         
           <Card className="border-border shadow-xs">
             <CardHeader className="space-y-1 pb-4">
               <CardTitle className="text-lg font-semibold tracking-tight">
@@ -342,6 +363,6 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
           </Card>
         </div>
       </div>
-    </ScrollArea>
+    </div>
   );
 }

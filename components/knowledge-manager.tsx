@@ -145,8 +145,8 @@ export function KnowledgeManager({
   const activeCount = sources.filter((s) => s.is_active).length;
 
   return (
-    <div className="grid h-full grid-cols-1 gap-4 lg:grid-cols-12">
-      <Card className="h-[calc(50%-0.5rem)] gap-0 overflow-hidden py-0 lg:col-span-5 lg:h-full">
+    <div className="grid grid-cols-1 gap-4 lg:h-full lg:grid-cols-12">
+      <Card className="gap-0 py-0 lg:col-span-5 lg:h-full lg:overflow-hidden">
         <CardHeader className="flex h-16 shrink-0 flex-col justify-center border-b px-5 py-0">
           <div className="flex items-center gap-2">
             <Plus className="size-4 text-muted-foreground" />
@@ -157,7 +157,7 @@ export function KnowledgeManager({
           </CardDescription>
         </CardHeader>
 
-        <ScrollArea className="h-[calc(100%-4rem)]">
+        <ScrollArea className="lg:h-[calc(100%-4rem)]">
           <CardContent className="p-5">
             <Tabs defaultValue="pdf" className="space-y-4">
               <TabsList className="grid h-9 w-full grid-cols-2">
@@ -324,7 +324,7 @@ export function KnowledgeManager({
         </ScrollArea>
       </Card>
 
-      <Card className="h-[calc(50%-0.5rem)] gap-0 overflow-hidden py-0 lg:col-span-7 lg:h-full">
+      <Card className="gap-0 py-0 lg:col-span-7 lg:h-full lg:overflow-hidden">
         <CardHeader className="flex h-16 shrink-0 flex-row items-center justify-between border-b px-5 py-0">
           <div>
             <div className="flex items-center gap-2">
@@ -342,7 +342,7 @@ export function KnowledgeManager({
           </Badge>
         </CardHeader>
 
-        <ScrollArea className="h-[calc(100%-4rem)]">
+        <ScrollArea className="lg:h-[calc(100%-4rem)]">
           <CardContent className="p-5">
             {sources.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-14 text-center">
