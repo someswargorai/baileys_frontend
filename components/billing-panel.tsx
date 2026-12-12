@@ -216,6 +216,10 @@ export function BillingPanel({
             <CardContent className="space-y-2 pt-4 text-xs text-muted-foreground">
               <div className="flex items-center gap-2">
                 <Check className="size-3.5 text-emerald-500" />
+                Free built-in Gemini &amp; Groq AI chatbots
+              </div>
+              <div className="flex items-center gap-2">
+                <Check className="size-3.5 text-emerald-500" />
                 Full WhatsApp QR &amp; Knowledge Base access
               </div>
               <div className="flex items-center gap-2">
@@ -259,11 +263,15 @@ export function BillingPanel({
             <CardContent className="space-y-2 pt-4 text-xs text-muted-foreground">
               <div className="flex items-center gap-2">
                 <Check className="size-3.5 text-emerald-500" />
-                24/7 automated WhatsApp RAG replies
+                Configure your own Gemini &amp; Groq API keys
               </div>
               <div className="flex items-center gap-2">
                 <Check className="size-3.5 text-emerald-500" />
-                Unlimited PDF &amp; text knowledge sources
+                Faster replies &amp; higher rate limits
+              </div>
+              <div className="flex items-center gap-2">
+                <Check className="size-3.5 text-emerald-500" />
+                24/7 automated WhatsApp RAG replies
               </div>
               <div className="flex items-center gap-2">
                 <Check className="size-3.5 text-emerald-500" />

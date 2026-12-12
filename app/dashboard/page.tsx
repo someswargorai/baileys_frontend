@@ -9,6 +9,7 @@ import {
   BookOpen,
   Bot,
   CreditCard,
+  KeyRound,
   Loader2,
   LogOut,
   MessageSquareText,
@@ -17,6 +18,7 @@ import {
   Shield,
   User as UserIcon,
 } from "lucide-react";
+import { ApiKeysPanel } from "@/components/api-keys-panel";
 import { AuthScreen } from "@/components/auth-screen";
 import { BillingPanel } from "@/components/billing-panel";
 import { BotPlayground } from "@/components/bot-playground";
@@ -45,6 +47,7 @@ import {
   fetchChatLogs,
   fetchCurrentUser,
   fetchKnowledgeSources,
+  fetchUserApiKeys,
   generateQrSvg,
   getAuthToken,
   logoutBaileysSession,
@@ -55,6 +58,7 @@ import {
   type ChatLog,
   type HealthResponse,
   type KnowledgeSource,
+  type UserApiKeysStatus,
 } from "@/lib/api";
 
 function extractBaileysInfo(data: unknown): {
@@ -99,6 +103,7 @@ export default function Home() {
   const [initialDataLoading, setInitialDataLoading] = useState(true);
 
   const [settings, setSettings] = useState<BotSettings | null>(null);
+  const [apiKeys, setApiKeys] = useState<UserApiKeysStatus | null>(null);
 
   const [chatLogs, setChatLogs] = useState<ChatLog[]>([]);
   const [logsTotal, setLogsTotal] = useState(0);
@@ -119,6 +124,7 @@ export default function Home() {
     setSourcesTotalChunks(0);
     setSourcesHasMore(false);
     setSettings(null);
+    setApiKeys(null);
     setChatLogs([]);
     setLogsTotal(0);
     setLogsHasMore(false);
@@ -170,11 +176,13 @@ export default function Home() {
 
   const loadKnowledgeAndLogs = useCallback(async () => {
     try {
-      const [sourcesRes, settingsRes, logsRes] = await Promise.allSettled([
-        fetchKnowledgeSources({ limit: 10, offset: 0 }),
-        fetchBotSettings(),
-        fetchChatLogs({ limit: 10, offset: 0 }),
-      ]);
+      const [sourcesRes, settingsRes, logsRes, keysRes] =
+        await Promise.allSettled([
+          fetchKnowledgeSources({ limit: 10, offset: 0 }),
+          fetchBotSettings(),
+          fetchChatLogs({ limit: 10, offset: 0 }),
+          fetchUserApiKeys(),
+        ]);
       if (sourcesRes.status === "fulfilled") {
         setSources(sourcesRes.value.sources);
         setSourcesTotal(sourcesRes.value.total);
@@ -189,6 +197,9 @@ export default function Home() {
         setChatLogs(logsRes.value.logs);
         setLogsTotal(logsRes.value.total);
         setLogsHasMore(logsRes.value.hasMore);
+      }
+      if (keysRes.status === "fulfilled") {
+        setApiKeys(keysRes.value);
       }
     } finally {
       setInitialDataLoading(false);
@@ -562,7 +573,7 @@ export default function Home() {
             <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4">
               <TabsList
                 variant="line"
-                className="grid h-11 w-full grid-cols-5 gap-0 p-0 sm:flex sm:h-9 sm:w-auto sm:gap-2"
+                className="grid h-11 w-full grid-cols-6 gap-0 p-0 sm:flex sm:h-9 sm:w-auto sm:gap-2"
               >
                 <TabsTrigger
                   value="knowledge"
@@ -586,6 +597,14 @@ export default function Home() {
                   <Bot className="size-3.5 shrink-0" />
                   <span className="sm:hidden">Bot</span>
                   <span className="hidden sm:inline">Assistant</span>
+                </TabsTrigger>
+                <TabsTrigger
+                  value="keys"
+                  className="flex-col gap-0.5 px-1 py-1 text-[10px] after:bottom-[-3px]! sm:flex-row sm:gap-1.5 sm:px-2 sm:py-0.5 sm:text-xs sm:after:bottom-[-5px]!"
+                >
+                  <KeyRound className="size-3.5 shrink-0" />
+                  <span className="sm:hidden">Keys</span>
+                  <span className="hidden sm:inline">API Keys</span>
                 </TabsTrigger>
                 <TabsTrigger
                   value="logs"
@@ -646,6 +665,17 @@ export default function Home() {
                 settings={settings}
                 onSettingsUpdated={(updated) => setSettings(updated)}
               />
+            </TabsContent>
+
+            <TabsContent value="keys" className="mt-0 lg:h-full">
+              <ScrollArea className="w-full lg:h-full">
+                <ApiKeysPanel
+                  apiKeys={apiKeys}
+                  isPro={Boolean(billing?.isPaid)}
+                  onUpdated={(next) => setApiKeys(next)}
+                  onUpgradeClick={() => setActiveTab("billing")}
+                />
+              </ScrollArea>
             </TabsContent>
 
             <TabsContent value="logs" className="mt-0 h-full">

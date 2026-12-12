@@ -181,6 +181,14 @@ export interface BotSettings {
   updated_at: string;
 }
 
+export interface UserApiKeysStatus {
+  isPro: boolean;
+  hasGeminiKey: boolean;
+  geminiKeyPreview: string | null;
+  hasGroqKey: boolean;
+  groqKeyPreview: string | null;
+}
+
 export interface ChatLog {
   id: string;
   sender_jid: string;
@@ -446,6 +454,24 @@ export async function updateBotSettings(payload: {
     payload
   );
   return response.data.settings;
+}
+
+export async function fetchUserApiKeys(): Promise<UserApiKeysStatus> {
+  const response = await apiClient.get<{ apiKeys: UserApiKeysStatus }>(
+    "/api/settings/api-keys"
+  );
+  return response.data.apiKeys;
+}
+
+export async function saveUserApiKeys(payload: {
+  geminiApiKey?: string;
+  groqApiKey?: string;
+}): Promise<UserApiKeysStatus> {
+  const response = await apiClient.put<{ apiKeys: UserApiKeysStatus }>(
+    "/api/settings/api-keys",
+    payload
+  );
+  return response.data.apiKeys;
 }
 
 export async function fetchChatLogs({
