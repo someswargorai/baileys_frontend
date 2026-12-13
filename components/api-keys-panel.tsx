@@ -1,16 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowRight,
+  Copy,
   Eye,
   EyeOff,
   KeyRound,
   Loader2,
   Lock,
+  RefreshCw,
   Save,
   Sparkles,
+  Terminal,
   Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -26,6 +29,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   extractApiError,
+  fetchMcpApiKey,
+  regenerateMcpApiKey,
   saveUserApiKeys,
   type UserApiKeysStatus,
 } from "@/lib/api";
@@ -48,6 +53,40 @@ export function ApiKeysPanel({
   const [showGemini, setShowGemini] = useState(false);
   const [showGroq, setShowGroq] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [mcpKey, setMcpKey] = useState<string | null>(null);
+  const [rotatingMcp, setRotatingMcp] = useState(false);
+
+  useEffect(() => {
+    void fetchMcpApiKey()
+      .then(setMcpKey)
+      .catch(() => {});
+  }, []);
+
+  const mcpUrl =
+    typeof window !== "undefined" && mcpKey
+      ? `${window.location.origin}/mcp?apiKey=${mcpKey}`
+      : mcpKey
+        ? `/mcp?apiKey=${mcpKey}`
+        : "";
+
+  const handleCopyMcpUrl = async () => {
+    if (!mcpUrl) return;
+    await navigator.clipboard.writeText(mcpUrl);
+    toast.success("MCP server URL copied to clipboard!");
+  };
+
+  const handleRotateMcpKey = async () => {
+    setRotatingMcp(true);
+    try {
+      const next = await regenerateMcpApiKey();
+      setMcpKey(next);
+      toast.success("MCP API key rotated.");
+    } catch (err) {
+      toast.error(extractApiError(err, "Failed to rotate MCP key."));
+    } finally {
+      setRotatingMcp(false);
+    }
+  };
 
   const locked = !isPro;
 
@@ -302,6 +341,66 @@ export function ApiKeysPanel({
               </Button>
             </div>
           </form>
+        </CardContent>
+      </Card>
+
+      {/* AutoBuddy MCP Server Connection Card */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between gap-3 border-b">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Terminal className="size-4 text-emerald-500" />
+              <CardTitle className="text-base">MCP Server Endpoint</CardTitle>
+            </div>
+            <CardDescription className="text-xs">
+              Connect Claude Desktop, Cursor, or any MCP client to manage your
+              WhatsApp bot, knowledge base, and analytics.
+            </CardDescription>
+          </div>
+          <Badge variant="secondary" className="font-mono text-[10px]">
+            Streamable HTTP
+          </Badge>
+        </CardHeader>
+        <CardContent className="space-y-3 pt-5">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              readOnly
+              value={mcpUrl || "Loading MCP URL..."}
+              className="h-9 font-mono text-xs"
+            />
+            <div className="flex shrink-0 gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!mcpUrl}
+                onClick={() => void handleCopyMcpUrl()}
+                className="h-9 gap-1.5 text-xs"
+              >
+                <Copy className="size-3.5" />
+                Copy URL
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={rotatingMcp}
+                onClick={() => void handleRotateMcpKey()}
+                className="h-9 gap-1.5 text-xs"
+              >
+                <RefreshCw
+                  className={`size-3.5 ${rotatingMcp ? "animate-spin" : ""}`}
+                />
+                Rotate
+              </Button>
+            </div>
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            Exposes 11 tools including <code className="font-mono">send_whatsapp_message</code>,{" "}
+            <code className="font-mono">add_knowledge_text</code>,{" "}
+            <code className="font-mono">toggle_auto_reply</code>, and{" "}
+            <code className="font-mono">get_analytics</code>.
+          </p>
         </CardContent>
       </Card>
     </div>

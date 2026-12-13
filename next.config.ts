@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
         source: "/health",
         destination: `${backendUrl}/health`,
       },
+      {
+        source: "/mcp",
+        destination: `${backendUrl}/mcp`,
+      },
     ];
   },
   experimental: {

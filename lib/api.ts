@@ -474,6 +474,18 @@ export async function saveUserApiKeys(payload: {
   return response.data.apiKeys;
 }
 
+export async function fetchMcpApiKey(): Promise<string> {
+  const response = await apiClient.get<{ apiKey: string }>("/api/mcp/key");
+  return response.data.apiKey;
+}
+
+export async function regenerateMcpApiKey(): Promise<string> {
+  const response = await apiClient.post<{ apiKey: string }>(
+    "/api/mcp/key/regenerate"
+  );
+  return response.data.apiKey;
+}
+
 export async function fetchChatLogs({
   limit = 10,
   offset = 0,
